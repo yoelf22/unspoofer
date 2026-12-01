@@ -55,6 +55,8 @@ const D5_ROOT_SCRIPT_ALLOWLIST = [
   'default.asp', 'default.aspx', 'index.asp', 'index.aspx',
 ];
 
+const D5_FILE_EXT = /\.(?:png|jpe?g|gif|svg|webp|bmp|pdf|docx?|xlsx?|pptx?|txt|csv)$/i;
+
 const D5_ROOT_SCRIPT_PATTERN = /^\/([A-Za-z0-9_-]{1,24}\.(?:php|asp|aspx|cgi|pl|jsp))$/i;
 
 /**
@@ -294,7 +296,11 @@ function checkLinks_(ctx, sender, brandMatch) {
     // is a kit on someone else's host pre-filling your address on a login page.
     // A host the List-Unsubscribe header names is that sender's declared
     // list-manage endpoint, not somebody else's host.
+    // calendar.google.com event links carry the invitee in eid by design, and
+    // replies quote the invite without its text/calendar part, so the invite
+    // exemption above misses them. Google hosts the page, not a kit.
     if (recipient && !invite && !seen.recipient && !relatedToSender &&
+        host !== 'calendar.google.com' &&
         listRoots.indexOf(root) === -1 && urlCarriesRecipient_(href, recipient)) {
       seen.recipient = true;
       out.push(evidence_('D5', D5_WEIGHTS.recipientInUrl,
@@ -309,7 +315,9 @@ function checkLinks_(ctx, sender, brandMatch) {
     // real target and the href names Google. That is the rule's exact shape,
     // on every legitimate invite with a meeting link.
     const claimed = link.text.match(/\b([a-z0-9][-a-z0-9]*\.)+[a-z]{2,}\b/i);
-    if (claimed && !invite && !seen.anchor) {
+    // A filename (Gmail's "<logo.png>" placeholder for a signature image) is
+    // not a domain claim.
+    if (claimed && !invite && !seen.anchor && !D5_FILE_EXT.test(claimed[0])) {
       const claimedRoot = extractRootDomain(claimed[0]);
       if (claimedRoot !== root && !isRelatedBrandDomain(claimedRoot, root)) {
         seen.anchor = true;

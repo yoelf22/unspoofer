@@ -1034,6 +1034,43 @@ function testDetection() {
     },
 
     // --- D3/D4/D5 negatives: real legitimately-relayed mail must stay clean ---
+    // ========================================================================
+    // Fixture #8 — a reply in a thread that started as a Calendar invite
+    // (poma-ai.com, 2026-12-01). Scored 65: the quoted invite's
+    // calendar.google.com link carries the recipient in eid (30), and the
+    // signature image's "<poma-logo.png>" placeholder read as a domain (25).
+    // A reply has no text/calendar part, so the invite exemption missed it.
+    // ========================================================================
+    {
+      name: 'Fixture #8: reply quoting a Calendar invite, signature logo placeholder — must stay clean',
+      from: 'Alex Nuss <an@poma-ai.com>',
+      expectSpoof: false,
+      ownerDomain: 'theroadtlv.com',
+      expectNoDetectors: ['D5'],
+      raw: [
+        'Delivered-To: recipient@example.com',
+        'Authentication-Results: mx.google.com; dkim=pass header.i=@poma-ai.com header.s=google; spf=pass smtp.mailfrom=an@poma-ai.com; dmarc=pass (p=NONE) header.from=poma-ai.com',
+        'Message-ID: <CAJ79inV36ubQ@mail.gmail.com>',
+        'Date: Tue, 1 Dec 2026 16:31:12 +0100',
+        'Subject: Re: Invitation: Introduction of POMA AI',
+        'From: Alex Nuss <an@poma-ai.com>',
+        'To: recipient@example.com',
+        'MIME-Version: 1.0',
+        'Content-Type: multipart/alternative; boundary="00000000000020bb"',
+        '',
+        '--00000000000020bb',
+        'Content-Type: text/html; charset="UTF-8"',
+        '',
+        '<div>Thanks, see you then.</div>',
+        '<a href="https://www.google.com/url?q=https://www.poma-ai.com&amp;sa=D">&lt;poma-logo.png&gt;</a>',
+        '<a href="https://www.google.com/url?q=https://www.poma-ai.com&amp;sa=D">www.poma-ai.com</a>',
+        '<blockquote>',
+        '<a href="https://calendar.google.com/calendar/event?action=VIEW&amp;eid=MGwyZHUzNWsybDFlMGRxIcmVjaXBpZW50QGV4YW1wbGUuY29t">View all guest info</a>',
+        '</blockquote>',
+        '--00000000000020bb--',
+      ].join('\n'),
+    },
+
     {
       name: 'D5 negative: genuine DocuSign envelope',
       from: '"DocuSign NA3 System" <dse_na3@docusign.net>',
